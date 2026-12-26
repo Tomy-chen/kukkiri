@@ -49,7 +49,10 @@ jobs:
           tag=$(gh api "repos/${UPSTREAM}/releases/latest" -q '.tag_name')
           echo "upstream latest tag: ${tag}"
           up_count=$(gh api "repos/${UPSTREAM}/releases/tags/${tag}" -q '.assets | length')
-          existing_id=$(gh api "repos/${FORK}/releases/tags/${tag}" -q '.id' 2>/dev/null || true)
+          existing_id=$(gh api "repos/${FORK}/releases/tags/${tag}" -q '.id // empty' 2>/dev/null || true)
+          case "$existing_id" in
+            ''|*[!0-9]*) existing_id="" ;;
+          esac
           if [ -n "$existing_id" ]; then
             fk_count=$(gh api "repos/${FORK}/releases/${existing_id}" -q '.assets | length')
             if [ "$fk_count" = "$up_count" ]; then
