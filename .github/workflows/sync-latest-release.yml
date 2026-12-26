@@ -1,0 +1,87 @@
+name: Sync latest release from upstream
+# kukkiri fork: 每次只镜像上游最新正式版 release（含全部资产），不保留历史版本
+
+on:
+  schedule:
+    - cron: '0 0 * * *'   # UTC 00:00 = Beijing 08:00 daily
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-latest-release.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: sync-kukkiri-latest
+      cancel-in-progress: false
+    env:
+      UPSTREAM: treehog2/kukkiri
+      FORK: Tomy-chen/kukkiri
+      BRANCH: main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync branch with upstream
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "https://github.com/${UPSTREAM}.git"
+          git fetch upstream --prune --no-tags
+          git checkout "$BRANCH"
+          if git merge --ff-only "upstream/$BRANCH" 2>/dev/null; then
+            echo "fast-forward sync done"
+          else
+            git merge -X theirs "upstream/$BRANCH" --no-edit
+          fi
+          git push origin "$BRANCH"
+
+      - name: Mirror upstream latest release (with assets)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag=$(gh api "repos/${UPSTREAM}/releases/latest" -q '.tag_name')
+          echo "upstream latest tag: ${tag}"
+          up_count=$(gh api "repos/${UPSTREAM}/releases/tags/${tag}" -q '.assets | length')
+          existing_id=$(gh api "repos/${FORK}/releases/tags/${tag}" -q '.id' 2>/dev/null || true)
+          if [ -n "$existing_id" ]; then
+            fk_count=$(gh api "repos/${FORK}/releases/${existing_id}" -q '.assets | length')
+            if [ "$fk_count" = "$up_count" ]; then
+              echo "latest release ${tag} already mirrored with ${up_count} assets, skip"
+              exit 0
+            fi
+            echo "existing mirrored release ${tag} has ${fk_count}/${up_count} assets, recreating"
+            gh release delete "$tag" --repo "$FORK" --yes --cleanup-tag
+          fi
+          rm -rf assets && mkdir -p assets
+          rel_name=$(gh api "repos/${UPSTREAM}/releases/tags/${tag}" -q '.name // .tag_name')
+          gh api "repos/${UPSTREAM}/releases/tags/${tag}" -q '.body // ""' > notes.md
+          gh release download "$tag" --repo "$UPSTREAM" --dir assets
+          dl_count=$(ls -1 assets | wc -l | tr -d ' ')
+          if [ "$dl_count" != "$up_count" ]; then echo "asset download mismatch: ${dl_count}/${up_count}"; exit 1; fi
+          if compgen -G "assets/*" > /dev/null; then
+            gh release create "$tag" assets/* --repo "$FORK" --target "$BRANCH" --title "$rel_name" --notes-file notes.md
+          else
+            gh release create "$tag" --repo "$FORK" --target "$BRANCH" --title "$rel_name" --notes-file notes.md
+          fi
+
+      - name: Keep only the latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag=$(gh api "repos/${UPSTREAM}/releases/latest" -q '.tag_name')
+          for t in $(gh api "repos/${FORK}/releases?per_page=100" --paginate -q '.[].tag_name'); do
+            if [ "$t" != "$tag" ]; then
+              echo "removing older mirrored release: ${t}"
+              gh release delete "$t" --repo "$FORK" --yes --cleanup-tag
+            fi
+          done
+          rel_id=$(gh api "repos/${FORK}/releases/tags/${tag}" -q '.id')
+          gh api -X PATCH "repos/${FORK}/releases/${rel_id}" -f make_latest="true" -q '.tag_name'
+          echo "fork latest is now: ${tag}"
