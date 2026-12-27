@@ -312,7 +312,7 @@ def _gpu_problem() -> str | None:
     return None
 
 
-MAC_LTX_MIN_GB = 64
+MAC_LTX_MIN_GB = 36
 
 
 def _restore(args) -> int:

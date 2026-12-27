@@ -149,7 +149,10 @@ class GrowingMp4:
             out = av.open(str(out_path), "w", format="mp4",
                           options={"movflags": "delay_moov+default_base_moof+frag_keyframe", "frag_duration": str(FRAGMENT_S * 1000000)})
             files.append(out)
-            ain = av.open(str(src))
+            try:
+                ain = av.open(str(src), metadata_errors="replace")
+            except TypeError:
+                ain = av.open(str(src))
             files.append(ain)
 
             def streams(o) -> tuple:

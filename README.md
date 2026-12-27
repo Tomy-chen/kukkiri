@@ -62,7 +62,7 @@ pip install .
 kukkiri restore input.mp4
 ```
 
-- `restore` with kiyo-v4 and `add-mosaic` work; VR needs an NVIDIA GPU. kiyo-ltx is experimental here: very slow (about 1 frame a second) and refused on Macs with less than 64 GB of memory. To set it up, in the same environment:
+- `restore` with kiyo-v4 and `add-mosaic` work; VR needs an NVIDIA GPU. kiyo-ltx is experimental here: very slow (about 1 frame a second) and refused on Macs with less than 36 GB of memory. To set it up, in the same environment:
 
 ```
 pip install ".[ltx]"
