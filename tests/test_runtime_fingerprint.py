@@ -42,3 +42,14 @@ def test_the_amd_pins_are_nvidias_with_amds_pytorch():
     nvidia = (ROOT / "packaging" / "windows" / "constraints.txt").read_text()
     assert pins["transformers"] in nvidia and "torch==2.14.0+cu130" not in lines
     assert len(lines) == len(set(x.split("==")[0].lower() for x in lines))
+
+
+def test_the_amd_gpus_are_the_same_on_windows_and_linux():
+    import re
+
+    win = (ROOT / "packaging" / "windows" / "rocm-stack.ps1").read_text()
+    linux = (ROOT / "packaging" / "linux-rocm" / "requirements-torch.txt").read_text()
+    for package in ("torch", "torchvision"):
+        found = [re.findall(rf"(?<![\w-]){package}\[([^\]]+)\]==", text) for text in (win, linux)]
+        assert found[0] == found[1] and len(found[0]) == 1
+        assert {f"device-gfx{g}" for g in (1030, 1031, 1032, 1100, 1201)} <= set(found[0][0].split(","))

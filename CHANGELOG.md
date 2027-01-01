@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.20.1
+
+### Improvements
+
+- AMD Radeon RX 6000 GPUs are supported (alpha), with kiyo-v4 and kiyo-ltx. kiyo-ltx has a faster path of its own for these cards (thanks to @kjm0202 for the support and the speed-ups, [#112](https://github.com/treehog2/kukkiri/pull/112))
+- kiyo-ltx starts restoring sooner where it is not compiled (AMD GPUs on Windows): it no longer runs two warm-up clips first
+- The AMD version updates with a full installer this time (about 3 GB), as its runtime changes
+- Videos in HEVC, AV1 or VP9 get a higher bitrate when restored to H.264, so low-bitrate sources keep their quality ([#102](https://github.com/treehog2/kukkiri/issues/102))
+
+### Fixes
+
+- Videos whose audio length was written wrong by the program that made them keep all of their sound instead of losing part of it ([#116](https://github.com/treehog2/kukkiri/issues/116))
+
 ## 0.20.0
 
 ### Improvements

@@ -60,6 +60,21 @@ class RemasterConfig:
 
 VR_MAX_BITRATE = 80_000_000
 HEVC_BITRATE_SHARE = 0.65
+EFFICIENT_CODECS = ("hevc", "av1", "vp9")
+
+
+def _encode_cap(cfg: RemasterConfig, src_bitrate: float, src_codec: str, pixels: int, bitrate_factor: float,
+                min_bitrate: int, max_bitrate: int) -> int | None:
+    floor = min_bitrate * pixels / (1920 * 1080)
+    wanted = bitrate_factor * src_bitrate
+    if src_codec in EFFICIENT_CODECS and cfg.codec == "h264":
+        wanted /= HEVC_BITRATE_SHARE
+    cap = int(min(max(wanted, floor), max_bitrate)) if src_bitrate else None
+    if cap and cfg.codec == "hevc" and not cfg.codec_fitted:
+        cap = int(cap * HEVC_BITRATE_SHARE)
+    if cfg.bitrate:
+        cap = int(cfg.bitrate * 1e6)
+    return cap
 
 
 @dataclass
@@ -1012,7 +1027,8 @@ def _restore_once(
     work = _make_work(scratch)
     readable = gpu_readable_source(src, work, ffmpeg=ffmpeg)
     info = probe(readable)
-    input_bitrate = info.get("bit_rate") if readable == src and not original else probe(original or src).get("bit_rate")
+    given = info if readable == src and not original else probe(original or src)
+    input_bitrate, input_codec = given.get("bit_rate"), given.get("codec", "")
     src = readable
     fps, stride = stream_rate(info, cfg, src.name, src)
     n_frames = int(info.get("nb_frames") or 0)
@@ -1098,13 +1114,10 @@ def _restore_once(
     src_bitrate = input_bitrate
     if src_bitrate and scale_to:
         src_bitrate = src_bitrate * (scale_to[0] * scale_to[1]) / (height * int(info.get("width") or 1))
-    floor = min_bitrate * frames.hw[0] * frames.hw[1] / (1920 * 1080)
-    cap = int(min(max(bitrate_factor * src_bitrate, floor), max_bitrate)) if src_bitrate else None
-    if cap and cfg.codec == "hevc" and not cfg.codec_fitted:
-        cap = int(cap * HEVC_BITRATE_SHARE)
-    if cfg.bitrate:
-        cap = int(cfg.bitrate * 1e6)
-    logger.info(f"encode: source {(input_bitrate or 0) / 1e6:.2f} Mbps -> cap {cap / 1e6 if cap else None} Mbps")
+    pixels = frames.hw[0] * frames.hw[1]
+    cap = _encode_cap(cfg, src_bitrate, input_codec, pixels, bitrate_factor, min_bitrate, max_bitrate)
+    logger.info(f"encode: source {input_codec or 'video'} {(input_bitrate or 0) / 1e6:.2f} Mbps -> cap "
+                f"{cap / 1e6 if cap else None} Mbps")
     dst.parent.mkdir(parents=True, exist_ok=True)
     mux = _RawPart(dst) if part else LiveMuxer(
         src, dst, fps, n_out / fps, live_dir=Path(live_dir) if live_dir else None, ffmpeg=ffmpeg,
@@ -1232,8 +1245,10 @@ def _restore_once(
             staged.release_gpu()
             if progress:
                 progress(ProgressEvent(STAGED_SPANS["ltx"][0], "preparing", 0, n_frames))
-            health.set_progress("loading LTX and warming it up (the first run compiles)")
+            health.set_progress("loading LTX")
             ltx = restorer.make_ltx()
+            if ltx.compiled:
+                health.set_progress("warming LTX up (the first run compiles)")
             ltx.warm(CLIP)
             t_pass[0] = time.time()
 
@@ -1267,7 +1282,8 @@ def _restore_once(
             health.set_progress("loading kiyo's GPU engines (the first run builds them)")
             restorer.warm(CANVAS_SIZE)
             if getattr(restorer, "ltx", None) is not None:
-                health.set_progress("warming LTX up (the first run compiles)")
+                if restorer.ltx.compiled:
+                    health.set_progress("warming LTX up (the first run compiles)")
                 restorer.ltx.warm(CLIP)
             source = JobSource(len(frames), maxsize=256)
             producer = threading.Thread(

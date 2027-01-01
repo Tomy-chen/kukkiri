@@ -18,7 +18,7 @@ normally censored.
 ## Requirements
 
 - An NVIDIA GTX 16-series / RTX 20-series or newer GPU (compute capability 7.5+) and driver 580 or newer, an AMD
-  Radeon RX 7900 / 7800 / 7700 or RX 9070 / 9060 on Windows or Linux (and the graphics of recent Ryzen processors on Windows) ([alpha](docs/windows.md#amd-gpus-alpha)),
+  Radeon RX 7900 / 7800 / 7700, RX 9070 / 9060 or Radeon RX 6000 on Windows or Linux (and the graphics of recent Ryzen processors on Windows) ([alpha](docs/windows.md#amd-gpus-alpha)),
   or an Apple Silicon Mac ([experimental](#mac-apple-silicon-experimental))
 - With pip: Python 3.10+ and `ffmpeg` on the `PATH` (the Windows app includes both)
 

@@ -2,12 +2,12 @@
 
 ## Requirements
 
-- An NVIDIA GTX 16-series / RTX 20-series or newer GPU, with driver 580 or newer, or an AMD Radeon RX 7900 / 7800 / 7700
-  or RX 9070 / 9060 (alpha; Python 3.12, and the amdgpu driver)
+- An NVIDIA GTX 16-series / RTX 20-series or newer GPU, with driver 580 or newer, or an AMD Radeon RX 7900 / 7800 / 7700,
+  RX 9070 / 9060 or Radeon RX 6000 (alpha; Python 3.12, and the amdgpu driver)
 - Python 3.12 or newer with its `venv` module, and `ffmpeg` on the `PATH` (Debian/Ubuntu: `sudo apt install python3-venv
   ffmpeg`; Docker includes both)
-- At least 12 GB of free disk space to install (kukkiri and its packages take about 10 GB), plus the models (about
-  450 MB for kiyo-v4, about 17 GB for kiyo-ltx) and room for the restored videos
+- At least 12 GB of free disk space to install (kukkiri and its packages take about 10 GB, about 1.2 GB more
+  for AMD GPUs), plus the models (about 450 MB for kiyo-v4, about 17 GB for kiyo-ltx) and room for the restored videos
 - For kiyo-ltx: a C compiler and Python's headers make it faster (`sudo apt install build-essential python3-dev`)
 
 ## Install
