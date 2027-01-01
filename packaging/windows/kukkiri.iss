@@ -17,23 +17,38 @@
 #ifndef Compression
   #define Compression "lzma2/max"
 #endif
+#ifndef TestBuild
+  #define TestBuild ""
+#endif
+#if Variant == ""
+  #define Label ""
+  #define Folder ""
+#elif TestBuild == ""
+  #define Label " (AMD)"
+  #define Folder "-" + Variant
+#else
+  #define Label " (AMD test)"
+  #define Folder "-" + Variant + "-test"
+#endif
 
 [Setup]
 #if Variant == ""
 AppId={{6F1C8E2A-3B7D-4C1E-9A55-0D4E2B7C9F10}
-#else
+#elif TestBuild == ""
 AppId={{6F1C8E2A-3B7D-4C1E-9A55-0D4E2B7C9F11}
+#else
+AppId={{6F1C8E2A-3B7D-4C1E-9A55-0D4E2B7C9F12}
 #endif
-AppName=kukkiri{#Variant == "" ? "" : " (AMD)"}
+AppName=kukkiri{#Label}
 AppVersion={#AppVersion}
 AppPublisher=kukkiri authors
 AppPublisherURL=https://kukkiri.com
-DefaultDirName={localappdata}\Programs\kukkiri{#Variant == "" ? "" : "-" + Variant}
+DefaultDirName={localappdata}\Programs\kukkiri{#Folder}
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes
 LicenseFile=..\..\LICENSE
 OutputDir=..\..\dist
-OutputBaseFilename=kukkiri-setup-{#Variant == "" ? "" : Variant + "-"}{#AppVersion}
+OutputBaseFilename=kukkiri-setup-{#Variant == "" ? "" : Variant + "-"}{#TestBuild == "" ? "" : "test-"}{#AppVersion}
 Compression={#Compression}
 SolidCompression=yes
 LZMANumBlockThreads=4
@@ -59,8 +74,8 @@ Source: "..\..\dist\runtime.7z"; Flags: dontcopy nocompression
 Source: "kukkiri.ico"; DestDir: "{app}"
 
 [Icons]
-Name: "{autoprograms}\kukkiri{#Variant == "" ? "" : " (AMD)"}"; Filename: "{app}\pythonw.exe"; Parameters: """{app}\kukkiri-gui.pyw"""; WorkingDir: "{app}"; IconFilename: "{app}\kukkiri.ico"
-Name: "{autodesktop}\kukkiri{#Variant == "" ? "" : " (AMD)"}"; Filename: "{app}\pythonw.exe"; Parameters: """{app}\kukkiri-gui.pyw"""; WorkingDir: "{app}"; IconFilename: "{app}\kukkiri.ico"; Tasks: desktopicon
+Name: "{autoprograms}\kukkiri{#Label}"; Filename: "{app}\pythonw.exe"; Parameters: """{app}\kukkiri-gui.pyw"""; WorkingDir: "{app}"; IconFilename: "{app}\kukkiri.ico"
+Name: "{autodesktop}\kukkiri{#Label}"; Filename: "{app}\pythonw.exe"; Parameters: """{app}\kukkiri-gui.pyw"""; WorkingDir: "{app}"; IconFilename: "{app}\kukkiri.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\pythonw.exe"; Parameters: """{app}\kukkiri-gui.pyw"""; Description: "Start kukkiri"; Flags: postinstall nowait skipifsilent; Check: RuntimeUnpacked

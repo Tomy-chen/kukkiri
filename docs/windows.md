@@ -200,14 +200,15 @@ five newest versions, and the newest of every minor version from 0.13 on). When 
 
 ## AMD GPUs (alpha)
 
-kukkiri runs on AMD Radeon RX 7900, RX 7800 / 7700 and RX 9070 / 9060 GPUs, and on the Radeon 8060S / 8050S of Ryzen AI
-Max processors, with its own installer,
+kukkiri runs on AMD Radeon RX 9070 / 9060, RX 7900, RX 7800 / 7700 and Radeon RX 6000 GPUs, and on the Radeon 8060S /
+8050S of Ryzen AI Max processors, with its own installer,
 [kukkiri-setup-amd.exe](https://huggingface.co/treehog/kukkiri/resolve/main/windows/kukkiri-setup-amd.exe) (about 3 GB). It installs as **kukkiri (AMD)**, next to the NVIDIA version if you
 have both, and updates itself from the AMD downloads. It needs Windows 11 and AMD Adrenalin driver 26.11.2 or newer
 (Windows 10 is untested); nothing else needs installing.
 
 The RX 7600 and the Radeon graphics of other recent Ryzen processors (890M / 880M, 860M / 840M, 780M / 760M) are
-included but untested. Built-in graphics are much slower than a graphics card: use kiyo-v4 there. RX 6000 GPUs are not supported.
+included but untested. Built-in graphics are much slower than a graphics card: use kiyo-v4 there. On Radeon RX 6000
+GPUs kiyo-ltx computes in 8 bits where the card supports it, otherwise on a slower full-precision path.
 
 Compared with an NVIDIA GPU:
 

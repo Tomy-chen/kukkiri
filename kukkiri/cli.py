@@ -134,7 +134,10 @@ def _setup_line(model: str, args=None) -> str:
     if pick() is Device.CUDA:
         for i in range(torch.cuda.device_count()):
             p = torch.cuda.get_device_properties(i)
-            parts.append(f"GPU {i} {p.name} {p.total_memory / 2**30:.1f} GB (sm{p.major}{p.minor})")
+            arch = f"sm{p.major}{p.minor}"
+            if rocm():
+                arch = getattr(p, "gcnArchName", None) or f"architecture {getattr(p, 'gcnArchName', None)!r}"
+            parts.append(f"GPU {i} {p.name} {p.total_memory / 2**30:.1f} GB ({arch})")
         driver = None if rocm() else _nvidia_driver()
         if driver:
             parts.append(f"driver {driver}")
